@@ -1,0 +1,32 @@
+services:
+  redis-server:
+    image: 'redis:alpine'
+    ports:
+      - "6379:6379"
+
+  producer:
+   build:
+     context: .
+     dockerfile: Dockerfile
+   command: python3 src/producer.py
+   volumes:
+     - ./domains.txt:/app/src/domains.txt
+     - ./logs:/app/logs
+   environment:
+     - PYTHONUNBUFFERED=1
+     - REDIS_HOST=redis-server
+   depends_on:
+     - redis-server
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python3 src/worker.py
+    volumes:
+      - ./logs:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REDIS_HOST=redis-server
+    depends_on:
+      - redis-server
